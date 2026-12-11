@@ -48,7 +48,7 @@ button, input, select { touch-action: manipulation; }
 .form-row label { font-size: 13px; color: #9ca3af; width: 62px; flex-shrink: 0; text-align: right; }
 .form-row input {
   flex: 1; background: #1f2937; border: 1px solid #374151; border-radius: 9px;
-  color: #f3f4f6; font-size: 15px; padding: 11px 13px; outline: none;
+  color: #f3f4f6; font-size: 16px; padding: 11px 13px; outline: none;
 }
 .form-row input:focus { border-color: #3b82f6; }
 input[type="date"] { color-scheme: dark; }
@@ -211,10 +211,10 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; appe
   <div class="page-title">阻燃測試工具</div>
   <div class="form-grid">
     <div class="form-row"><label>測試日期</label><input type="date" id="testDate"></div>
-    <div class="form-row"><label>阻燃號碼</label><input type="text" id="batchNo" placeholder="請輸入批號"></div>
-    <div class="form-row"><label>客　　戶</label><input type="text" id="client" placeholder="請輸入客戶名稱"></div>
-    <div class="form-row"><label>規　　格</label><input type="text" id="spec" placeholder="請輸入規格"></div>
-    <div class="form-row"><label>顏　　色</label><input type="text" id="color" placeholder="請輸入顏色"></div>
+    <div class="form-row"><label>阻燃號碼</label><input type="text" id="batchNo" placeholder="請輸入批號" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="form-row"><label>客　　戶</label><input type="text" id="client" placeholder="請輸入客戶名稱" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="form-row"><label>規　　格</label><input type="text" id="spec" placeholder="請輸入規格" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="form-row"><label>顏　　色</label><input type="text" id="color" placeholder="請輸入顏色" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
     <div class="form-row"><label>起始 R 數</label><input type="number" id="startR" value="1" min="1"></div>
   </div>
   <button class="action-btn" style="margin-bottom:16px;" onclick="confirmBatch()">確定，開始測試</button>
@@ -397,9 +397,6 @@ function unlockAudio() {
   s.start(0);
 }
 
-document.addEventListener('touchstart', unlockAudio, { once: true });
-document.addEventListener('click',      unlockAudio, { once: true });
-
 function playTone(buf, when) {
   const ctx = getAC();
   const s = ctx.createBufferSource();
@@ -447,6 +444,8 @@ function showToast(msg, type = '') {
 const SCREENS = ['s0','s1','s2','s3','s4'];
 function goTo(idx) {
   SCREENS.forEach((id, i) => { $(id).className = 'screen' + (i === idx ? ' active' : ''); });
+  // 紀錄清單只建立在目前畫面，避免手機同時維護三份相同的大型 DOM。
+  renderRecords(idx);
 }
 
 /* ════════════════════════════════
@@ -705,9 +704,22 @@ function toggleCollapse(bi) {
   renderRecords();
 }
 
-function renderRecords() {
+function renderRecords(screenIdx = null) {
   const total = S.batches.reduce((n, b) => n + b.specimens.length, 0);
-  ['recCount0','recCount1','recCount4'].forEach(id => $(id).textContent = total);
+
+  // 未指定畫面時，僅更新目前顯示中的紀錄區。
+  // 其他畫面會在 goTo() 時更新，資料本體與 localStorage 格式完全不變。
+  if (screenIdx === null) {
+    screenIdx = SCREENS.findIndex(id => $(id).classList.contains('active'));
+  }
+  const target = {
+    0: { count: 'recCount0', section: 'recSection0' },
+    1: { count: 'recCount1', section: 'recSection1' },
+    4: { count: 'recCount4', section: 'recSection4' }
+  }[screenIdx];
+  if (!target) return;
+
+  $(target.count).textContent = total;
 
   const dotHtml = st => {
     if (!S.gasUrl) return '';
@@ -754,7 +766,7 @@ function renderRecords() {
       </div>`;
   }).join('');
 
-  ['recSection0','recSection1','recSection4'].forEach(id => $(id).innerHTML = html);
+  $(target.section).innerHTML = html;
 }
 
 /* ════════════════════════════════
